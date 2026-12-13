@@ -1,18 +1,19 @@
 name: API 접속 점검
 
-# GitHub 서버에서 두 공공 API에 접속되는지, 얼마나 걸리는지만 본다 (키 불필요). 수동 실행.
+# GitHub 서버에서 국토부 API 실제 응답이 얼마나 걸리는지 단계별로 잰다. 수동 실행.
 on: workflow_dispatch
 
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - run: |
-          for u in \
-            "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=x&LAWD_CD=11110&DEAL_YMD=202611" \
-            "https://www.reb.or.kr/r-one/openapi/SttsApiTbl.do?KEY=x&Type=json"; do
-            for i in 1 2 3; do
-              curl -sS -o /dev/null -w "%{http_code} connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s $u\n" --max-time 30 "$u" || true
-            done
+      - env:
+          MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
+        run: |
+          getent ahosts apis.data.go.kr | awk '{print $1}' | sort -u
+          for ym in 202601 202602 202603 202604 202605 202606 202607 202608; do
+            curl -sS -o /dev/null --max-time 60 \
+              -w "$ym http=%{http_code} ip=%{remote_ip} dns=%{time_namelookup} connect=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} total=%{time_total} size=%{size_download} speed=%{speed_download}\n" \
+              "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=$MOLIT_KEY&LAWD_CD=11110&DEAL_YMD=$ym&pageNo=1&numOfRows=1000" || true
           done
