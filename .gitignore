@@ -1,0 +1,6 @@
+.env
+cache/
+site/data/
+__pycache__/
+.playwright-mcp/
+.DS_Store

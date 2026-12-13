@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>서울 아파트 한눈에</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f6f7f9; --surface: #ffffff; --line: #e3e5e8; --grid: #eceef0;
+  --text: #191919; --text2: #666666; --accent: #257de0;
+  --up: #c92a2a; --down: #1c5fc4;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --mid: #efefef; --pos: #dc3c3d; --neg: #257de0; --seq: #1757ac;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111; --surface: #191919; --line: #2e2e2e; --grid: #262626;
+    --text: #efefef; --text2: #9c9c9c; --accent: #338ced;
+    --up: #ff7b7b; --down: #6aabf1;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --mid: #383838; --pos: #eb6263; --neg: #338ced; --seq: #84b9f3;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5;
+  font: 15px/1.5 Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 4px; }
+h2 { font-size: 18px; margin: 0 0 4px; }
+.sub { color: var(--text2); font-size: 13px; margin: 0 0 14px; }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 16px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child, td.l, th.l { text-align: left; }
+th { font-size: 13px; font-weight: 600; color: var(--text2); }
+th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+th button:hover, th button[aria-sort] { color: var(--text); }
+tr.pin td { font-weight: 700; background: var(--bg); }
+.up { color: var(--up); } .down { color: var(--down); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 14px; }
+.controls label { font-size: 13px; color: var(--text2); display: flex; gap: 6px; align-items: center; }
+select, input[type=search] { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chip { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 999px; padding: 4px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed=true] { border-color: var(--text); font-weight: 600; }
+.chip:disabled { opacity: .4; cursor: not-allowed; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; color: var(--text2); background: var(--surface); border: 0; padding: 6px 14px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--text); color: var(--surface); font-weight: 600; }
+.chart { position: relative; margin: 18px 0 6px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+.tip b { display: block; margin-bottom: 2px; }
+.linkbtn { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+tr.detail td { background: var(--bg); text-align: left; white-space: normal; }
+tr.detail table { width: auto; font-size: 13px; }
+.note { color: var(--text2); font-size: 13px; margin: 10px 0 0; }
+.mapwrap { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 20px; align-items: start; margin: 14px 0 20px; }
+@media (max-width: 720px) { .mapwrap { grid-template-columns: 1fr; } }
+#map svg { width: 100%; height: auto; display: block; }
+#map path.gu { stroke: var(--surface); stroke-width: 2; cursor: pointer; outline: none; }
+#map text { font-size: 11px; fill: var(--text); stroke: var(--surface); stroke-width: 3px; paint-order: stroke; pointer-events: none; text-anchor: middle; }
+#map #hl { fill: none; stroke: var(--text); stroke-width: 2.5; pointer-events: none; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.legend i { flex: 1; max-width: 220px; height: 10px; border-radius: 5px; }
+.panel { border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.panel h3 { margin: 0 0 2px; font-size: 20px; }
+.panel dl { display: grid; grid-template-columns: auto auto; gap: 8px 12px; margin: 12px 0; font-variant-numeric: tabular-nums; }
+.panel dt { color: var(--text2); font-size: 13px; } .panel dd { margin: 0; text-align: right; font-weight: 600; }
+.btn { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+footer { color: var(--text2); font-size: 12px; margin-top: 20px; }
+footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>서울 아파트 한눈에</h1>
+  <p class="sub" id="updated">데이터를 불러오는 중…</p>
+
+  <section>
+    <h2>시장 현황</h2>
+    <p class="sub" id="marketSub"></p>
+    <span class="seg" id="metric">
+      <button data-v="sale4" aria-pressed="true">매매 4주</button><button data-v="jeonse4" aria-pressed="false">전세 4주</button><button data-v="ratio" aria-pressed="false">전세가율</button>
+    </span>
+    <div class="mapwrap">
+      <div><div id="map"></div><div class="legend" id="legend"></div></div>
+      <div class="panel" id="panel" aria-live="polite"></div>
+    </div>
+    <div class="scroll"><table id="market"></table></div>
+    <p class="note">지도에서 구에 마우스를 올리면 오른쪽에 상세가 나오고, 누르면 고정됩니다. 표는 열 제목을 누르면 정렬됩니다. 변동률은 한국부동산원 주간 아파트 가격지수 기준입니다.</p>
+  </section>
+
+  <section>
+    <h2>구별 실거래 비교</h2>
+    <p class="sub">구를 최대 4개까지 골라 비교합니다.</p>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <span class="seg" id="type">
+        <button data-v="trades" aria-pressed="true">매매</button><button data-v="rents" aria-pressed="false">전세</button>
+      </span>
+      <label>전용면적
+        <select id="area">
+          <option value="">전체</option><option>39</option><option>49</option><option>59</option>
+          <option>74</option><option selected>84</option><option>114</option>
+        </select>
+      </label>
+      <label>기간
+        <select id="months"><option value="3">최근 3개월</option><option value="6" selected>최근 6개월</option><option value="12">최근 12개월</option></select>
+      </label>
+    </div>
+    <div class="scroll"><table id="summary"></table></div>
+    <div class="chart" id="chart"></div>
+    <p class="note">선은 월별 중위 거래가입니다. 최근 한 달은 신고가 아직 다 들어오지 않아 건수가 적고 값이 흔들릴 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>단지별 매매·전세</h2>
+    <p class="sub">단지명이나 동 이름을 입력하면 서울 전체에서 찾습니다. 비워 두면 위에서 고른 구만 보여줍니다. 면적과 기간은 위 설정을 따릅니다.</p>
+    <div class="controls"><label>단지명 <input type="search" id="q" placeholder="예: 돈암동 한신한진"></label></div>
+    <div class="scroll"><table id="apts"></table></div>
+    <p class="note" id="aptsNote"></p>
+  </section>
+
+  <footer>
+    <p>출처: 국토교통부 실거래가 공개시스템(아파트 매매·전월세 실거래가), 한국부동산원 부동산통계정보 R-ONE.</p>
+    <p>실거래는 계약 후 30일 이내 신고분이며 해제된 매매는 제외했습니다. 전세는 월세가 없는 계약만 집계했고 신규·갱신 계약이 섞여 있습니다. 공공임대 등 시세와 다른 계약이 포함될 수 있어 평균보다 중위값을 권합니다.</p>
+    <p>지도 경계: 통계청 행정구역(2013), southkorea/seoul-maps.</p>
+    <p>이 화면은 공개 데이터를 정리한 참고 자료이며 투자 권유가 아닙니다.</p>
+  </footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const eok = v => v == null ? '-' : (v / 10000).toFixed(2) + '억';
+const median = a => {
+  if (!a.length) return null;
+  const s = [...a].sort((x, y) => x - y), n = s.length;
+  return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+};
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+const pct = v => {
+  if (v == null) return '-';
+  const flat = Math.abs(v) < 0.005;
+  return `<span class="${flat ? '' : v > 0 ? 'up' : 'down'}">${flat ? '' : v > 0 ? '▲ ' : '▼ '}${Math.abs(v).toFixed(2)}%</span>`;
+};
+const ym = m => `${m.slice(2, 4)}.${m.slice(4)}`;
+
+const state = { market: null, data: new Map(), slots: [null, null, null, null], type: 'trades', sort: { key: 'sale4', dir: -1 }, open: null, map: null, metric: 'sale4', pinned: null, allLoaded: false };
+
+// ---------- 시장 현황 ----------
+function renderMarket() {
+  const m = state.market;
+  const cols = [['gu', '구'], ['sale1', '매매 1주'], ['sale4', '매매 4주'], ['jeonse4', '전세 4주'],
+    ['ratio', '전세가율'], ['vol', `${+m.vol_month.slice(4)}월 매매거래`], ['vol_chg', '전월 대비']];
+  const { key, dir } = state.sort;
+  const rows = m.rows.slice(1).sort((a, b) => key === 'gu' ? dir * a.gu.localeCompare(b.gu, 'ko') : dir * ((a[key] ?? -1e9) - (b[key] ?? -1e9)));
+  const tr = (r, cls = '') => `<tr class="${cls}"><td>${r.gu}</td><td>${pct(r.sale1)}</td><td>${pct(r.sale4)}</td><td>${pct(r.jeonse4)}</td>
+    <td>${r.ratio.toFixed(1)}%</td><td>${r.vol.toLocaleString()}건</td><td>${pct(r.vol_chg)}</td></tr>`;
+  $('#market').innerHTML = `<thead><tr>${cols.map(([k, t]) =>
+    `<th><button data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}>${t}${k === key ? (dir > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
+    <tbody>${tr(m.rows[0], 'pin')}${rows.map(r => tr(r)).join('')}</tbody>`;
+}
+$('#market').addEventListener('click', e => {
+  const k = e.target.dataset && e.target.dataset.k;
+  if (!k) return;
+  state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : (k === 'gu' ? 1 : -1) };
+  renderMarket();
+});
+
+// ---------- 지도 ----------
+const METRICS = { sale4: ['매매 4주 변동률', true], jeonse4: ['전세 4주 변동률', true], ratio: ['전세가율', false] };
+const row = g => state.market.rows.find(r => r.gu === g);
+function renderMap() {
+  const { w, h, gu } = state.map, key = state.metric, div = METRICS[key][1];
+  const vals = state.market.rows.slice(1).map(r => r[key]).filter(v => v != null);
+  const maxAbs = Math.max(...vals.map(Math.abs)), lo = Math.min(...vals), hi = Math.max(...vals);
+  const fill = v => {
+    if (v == null) return 'var(--grid)';
+    if (div) return `color-mix(in oklab, var(--${v > 0 ? 'pos' : 'neg'}) ${Math.round(100 * Math.abs(v) / (maxAbs || 1))}%, var(--mid))`;
+    return `color-mix(in oklab, var(--seq) ${Math.round(12 + 88 * (v - lo) / (hi - lo || 1))}%, var(--mid))`;
+  };
+  $('#map').innerHTML = `<svg viewBox="-4 -4 ${w + 8} ${h + 8}" role="group" aria-label="서울 구별 ${METRICS[key][0]} 지도. 같은 값은 아래 표에 있습니다.">` +
+    Object.entries(gu).map(([g, m]) => `<path class="gu" data-g="${g}" d="${m.d}" fill="${fill(row(g)[key])}" tabindex="0" role="button" aria-label="${g}"/>`).join('') +
+    `<path id="hl"/>` + Object.entries(gu).map(([g, m]) => `<text x="${m.c[0]}" y="${m.c[1] + 4}">${g}</text>`).join('') + '</svg>';
+  $('#legend').innerHTML = div
+    ? `<span>▼ ${maxAbs.toFixed(2)}%</span><i style="background:linear-gradient(to right,var(--neg),var(--mid),var(--pos))"></i><span>▲ ${maxAbs.toFixed(2)}%</span><span>· 가운데 회색이 0%</span>`
+    : `<span>${lo.toFixed(1)}%</span><i style="background:linear-gradient(to right,color-mix(in oklab,var(--seq) 12%,var(--mid)),var(--seq))"></i><span>${hi.toFixed(1)}%</span>`;
+  showPanel(state.pinned);
+}
+function showPanel(g) {
+  const r = row(g || '서울'), m = state.market, on = state.slots.includes(g);
+  $('#panel').innerHTML = `<h3>${r.gu}${g && g === state.pinned ? ' <span class="sub">고정됨</span>' : ''}</h3>
+    <dl><dt>매매 1주</dt><dd>${pct(r.sale1)}</dd><dt>매매 4주</dt><dd>${pct(r.sale4)}</dd><dt>전세 4주</dt><dd>${pct(r.jeonse4)}</dd>
+    <dt>전세가율 (${ym(m.ratio_month)})</dt><dd>${r.ratio.toFixed(1)}%</dd><dt>매매거래 (${ym(m.vol_month)})</dt><dd>${r.vol.toLocaleString()}건</dd><dt>거래량 전월 대비</dt><dd>${pct(r.vol_chg)}</dd></dl>` +
+    (g ? `<button class="btn" data-g="${g}" ${!on && selected().length >= 4 ? 'disabled' : ''}>${on ? '비교에서 빼기' : '아래 비교에 추가'}</button>` : '<p class="note">구에 마우스를 올리거나 눌러 보세요.</p>');
+  const m2 = g && state.map.gu[g];
+  const hl = document.querySelector('#hl');
+  if (hl) hl.setAttribute('d', m2 ? m2.d : '');
+}
+const guOf = e => e.target.dataset && e.target.classList.contains('gu') ? e.target.dataset.g : null;
+$('#map').addEventListener('pointerover', e => { const g = guOf(e); if (g) showPanel(g); });
+$('#map').addEventListener('focusin', e => { const g = guOf(e); if (g) showPanel(g); });
+$('#map').addEventListener('pointerleave', () => showPanel(state.pinned));
+function pin(g) { state.pinned = state.pinned === g ? null : g; showPanel(g); }
+$('#map').addEventListener('click', e => { const g = guOf(e); if (g) pin(g); });
+$('#map').addEventListener('keydown', e => { const g = guOf(e); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pin(g); } });
+$('#panel').addEventListener('click', async e => { const g = e.target.dataset && e.target.dataset.g; if (g) { await toggleGu(g); showPanel(g); } });
+$('#metric').addEventListener('click', e => {
+  if (!e.target.dataset.v) return;
+  state.metric = e.target.dataset.v;
+  for (const b of $('#metric').children) b.setAttribute('aria-pressed', b.dataset.v === state.metric);
+  renderMap();
+});
+
+// ---------- 구 선택 ----------
+const selected = () => state.slots.filter(Boolean);
+function renderChips() {
+  const full = selected().length >= 4;
+  $('#chips').innerHTML = Object.keys(state.market.codes).map(g => {
+    const slot = state.slots.indexOf(g);
+    return `<button class="chip" data-g="${g}" aria-pressed="${slot >= 0}" ${slot < 0 && full ? 'disabled' : ''}>
+      ${slot >= 0 ? `<span class="dot" style="background:var(--s${slot + 1})"></span>` : ''}${g}</button>`;
+  }).join('');
+}
+$('#chips').addEventListener('click', async e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  await toggleGu(b.dataset.g);
+  showPanel(state.pinned);
+});
+async function toggleGu(g) {
+  const i = state.slots.indexOf(g);
+  if (i >= 0) state.slots[i] = null;                    // 색은 구에 고정: 남은 구의 색은 바뀌지 않는다
+  else if (state.slots.includes(null)) state.slots[state.slots.indexOf(null)] = g;
+  state.open = null;
+  await refresh();
+}
+async function load(g) {
+  if (!state.data.has(g)) {
+    const r = await fetch(`data/${state.market.codes[g]}.json`);
+    if (!r.ok) throw new Error(`${g} 데이터를 불러오지 못했습니다`);
+    state.data.set(g, await r.json());
+  }
+  return state.data.get(g);
+}
+
+// ---------- 필터 ----------
+function filtered(g, kind) {
+  const n = +$('#months').value, area = $('#area').value;
+  const months = state.market.months.slice(-n);
+  const from = `${months[0].slice(0, 4)}-${months[0].slice(4)}-01`;
+  return state.data.get(g)[kind].filter(d => d[3] >= from && (!area || Math.floor(d[1]) === +area));
+}
+
+// ---------- 요약 표 + 차트 ----------
+function renderCompare() {
+  const gus = selected(), kind = state.type;
+  if (!gus.length) { $('#summary').innerHTML = '<tbody><tr><td class="l">구를 하나 이상 선택하세요.</td></tr></tbody>'; $('#chart').innerHTML = ''; return; }
+  $('#summary').innerHTML = `<thead><tr><th>구</th><th>건수</th><th>중위</th><th>평균</th><th>최저</th><th>최고</th></tr></thead><tbody>` +
+    gus.map(g => {
+      const p = filtered(g, kind).map(d => d[2]);
+      return `<tr><td><span class="dot" style="background:var(--s${state.slots.indexOf(g) + 1})"></span> ${g}</td><td>${p.length.toLocaleString()}</td>
+        <td>${eok(median(p))}</td><td>${eok(mean(p))}</td><td>${p.length ? eok(Math.min(...p)) : '-'}</td><td>${p.length ? eok(Math.max(...p)) : '-'}</td></tr>`;
+    }).join('') + '</tbody>';
+
+  const months = state.market.months.slice(-$('#months').value);
+  drawChart(months, gus.map(g => {
+    const by = Object.fromEntries(months.map(m => [m, []]));
+    for (const d of filtered(g, kind)) { const k = d[3].slice(0, 4) + d[3].slice(5, 7); if (by[k]) by[k].push(d[2]); }
+    return { name: g, slot: state.slots.indexOf(g) + 1, med: months.map(m => median(by[m])), n: months.map(m => by[m].length) };
+  }));
+}
+
+function drawChart(months, series) {
+  const W = 720, H = 300, L = 52, R = 78, T = 14, B = 30;
+  const vals = series.flatMap(s => s.med).filter(v => v != null);
+  const box = $('#chart');
+  if (!vals.length) { box.innerHTML = '<p class="note">조건에 맞는 거래가 없습니다.</p>'; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  const pad = (hi - lo || hi * 0.1) * 0.12; lo -= pad; hi += pad;
+  const x = i => L + (months.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (months.length - 1));
+  const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/>
+      <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--text2)">${(v / 10000).toFixed(1)}억</text>`;
+  }
+  const step = months.length > 8 ? 2 : 1;
+  months.forEach((m, i) => { if ((months.length - 1 - i) % step === 0) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--text2)">${ym(m)}</text>`; });
+  // 끝 라벨: 가까우면 서로 14px 이상 벌린다
+  const ends = series.map(s => { let i = s.med.length - 1; while (i >= 0 && s.med[i] == null) i--; return i < 0 ? null : { s, i, y: y(s.med[i]) }; })
+    .filter(Boolean).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  for (const s of series) {
+    let d = '', pen = false;
+    s.med.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`; pen = true; });
+    g += `<path d="${d}" fill="none" stroke="var(--s${s.slot})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s.med.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--s${s.slot})" stroke="var(--surface)" stroke-width="2"/>`; });
+  }
+  for (const e of ends) g += `<text x="${x(e.i) + 10}" y="${e.y + 4}" font-size="12" font-weight="600" fill="var(--text)">${e.s.name}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 중위 거래가 추이. 같은 값은 위 요약 표와 아래 단지 표에서 볼 수 있습니다.">
+    ${g}<line id="cross" y1="${T}" y2="${H - B}" stroke="var(--text2)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip"></div>`;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), cross = box.querySelector('#cross');
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(months.length - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, months.length - 1)))));
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    tip.innerHTML = `<b>20${ym(months[i])}</b>` + series.map(s =>
+      `<div><span class="dot" style="background:var(--s${s.slot})"></span> ${s.name} ${eok(s.med[i])} <span style="color:var(--text2)">(${s.n[i]}건)</span></div>`).join('');
+    tip.style.display = 'block';
+    const left = x(i) * r.width / W;
+    tip.style.left = (left > r.width / 2 ? left - tip.offsetWidth - 12 : left + 12) + 'px';
+    tip.style.top = '8px';
+  };
+  svg.onpointerleave = () => { tip.style.display = 'none'; cross.setAttribute('visibility', 'hidden'); };
+}
+
+// ---------- 단지 표 ----------
+// 검색어가 단지명·동 이름에 들어 있거나, 반대로 단지명이 검색어 안에 들어 있으면 일치.
+// 뒤쪽 규칙은 '한신한진'처럼 실거래 자료에 '한신', '한진(609-1)' 둘로 나뉘어 등록된 단지를 찾기 위한 것.
+const norm = s => s.replace(/\(.*?\)|[\s,·.~-]/g, '');
+function matches(token, name, dong) {
+  const t = norm(token), n = norm(name);
+  return name.includes(token) || n.includes(t) || dong.includes(token) || (n.length >= 2 && t.includes(n));
+}
+function renderApts() {
+  const tokens = $('#q').value.trim().split(/\s+/).filter(Boolean), groups = new Map();
+  const scope = tokens.length && state.allLoaded ? Object.keys(state.market.codes) : selected();
+  for (const g of scope) {
+    const apts = state.data.get(g).apts;
+    const hit = apts.map(([name, dong]) => tokens.every(t => matches(t, name, dong)));
+    for (const kind of ['trades', 'rents']) for (const d of filtered(g, kind)) {
+      const [name, dong] = apts[d[0]];
+      if (!hit[d[0]]) continue;
+      const k = `${g}|${d[0]}|${Math.floor(d[1])}`;
+      if (!groups.has(k)) groups.set(k, { k, gu: g, name, dong, area: Math.floor(d[1]), trades: [], rents: [] });
+      groups.get(k)[kind].push(d);
+    }
+  }
+  const all = [...groups.values()].sort((a, b) => b.trades.length - a.trades.length || b.rents.length - a.rents.length);
+  const rows = all.slice(0, 50);
+  $('#aptsNote').textContent = !scope.length ? '' : all.length > 50 ? `${all.length.toLocaleString()}개 중 매매 거래가 많은 50개를 표시합니다. 단지명으로 좁혀 보세요.` : `${all.length}개 단지·면적`;
+  $('#apts').innerHTML = `<thead><tr><th>단지</th><th class="l">구</th><th class="l">동</th><th>전용㎡</th><th>매매 건수</th><th>매매 중위</th><th>전세 건수</th><th>전세 중위</th><th>전세가율</th></tr></thead><tbody>` +
+    (rows.length ? rows.map(r => {
+      const t = median(r.trades.map(d => d[2])), j = median(r.rents.map(d => d[2]));
+      let html = `<tr><td><button class="linkbtn" data-k="${esc(r.k)}" aria-expanded="${state.open === r.k}">${esc(r.name)}</button></td><td class="l">${r.gu}</td><td class="l">${esc(r.dong)}</td>
+        <td>${r.area}</td><td>${r.trades.length}</td><td>${eok(t)}</td><td>${r.rents.length}</td><td>${eok(j)}</td><td>${t && j ? (j / t * 100).toFixed(0) + '%' : '-'}</td></tr>`;
+      if (state.open === r.k) {
+        const deals = [...r.trades.map(d => ['매매', d]), ...r.rents.map(d => ['전세', d])].sort((a, b) => b[1][3].localeCompare(a[1][3])).slice(0, 40);
+        html += `<tr class="detail"><td colspan="9"><table><thead><tr><th class="l">계약일</th><th class="l">유형</th><th>전용㎡</th><th>층</th><th>금액</th></tr></thead><tbody>` +
+          deals.map(([type, d]) => `<tr><td>${d[3]}</td><td class="l">${type}</td><td>${d[1]}</td><td>${esc(d[4])}</td><td>${eok(d[2])}</td></tr>`).join('') +
+          `</tbody></table>${r.trades.length + r.rents.length > 40 ? '<p class="note">최근 40건만 표시합니다.</p>' : ''}</td></tr>`;
+      }
+      return html;
+    }).join('') : `<tr><td class="l" colspan="9">${scope.length ? '조건에 맞는 단지가 없습니다. 전용면적을 전체로, 기간을 12개월로 넓혀 보세요.' : '구를 선택하거나 단지명을 입력하세요.'}</td></tr>`) + '</tbody>';
+}
+$('#apts').addEventListener('click', e => {
+  const b = e.target.closest('.linkbtn');
+  if (!b) return;
+  state.open = state.open === b.dataset.k ? null : b.dataset.k;
+  renderApts();
+});
+
+// ---------- 묶기 ----------
+async function refresh() {
+  renderChips();
+  try { await Promise.all(selected().map(load)); }
+  catch (err) { $('#summary').innerHTML = `<tbody><tr><td class="l">${esc(err.message)}</td></tr></tbody>`; return; }
+  renderCompare();
+  renderApts();
+}
+$('#type').addEventListener('click', e => {
+  if (!e.target.dataset.v) return;
+  state.type = e.target.dataset.v;
+  for (const b of $('#type').children) b.setAttribute('aria-pressed', b.dataset.v === state.type);
+  renderCompare();
+});
+for (const id of ['#area', '#months']) $(id).addEventListener('change', () => { state.open = null; renderCompare(); renderApts(); });
+$('#q').addEventListener('input', async () => {
+  if ($('#q').value.trim() && !state.allLoaded) {          // 첫 검색 때 25개 구 데이터를 한 번에 받는다 (약 6MB)
+    $('#aptsNote').textContent = '서울 전체 데이터를 불러오는 중…';
+    try { await Promise.all(Object.keys(state.market.codes).map(load)); state.allLoaded = true; }
+    catch (err) { $('#aptsNote').textContent = err.message; return; }
+  }
+  state.open = null;
+  renderApts();
+});
+
+(async () => {
+  try {
+    const [r, r2] = await Promise.all([fetch('data/market.json'), fetch('seoul_map.json')]);
+    if (!r.ok || !r2.ok) throw new Error();
+    state.market = await r.json();
+    state.map = await r2.json();
+  } catch { $('#updated').textContent = '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
+  const m = state.market;
+  $('#updated').textContent = `${m.updated} 기준 · 매일 자동 갱신 · 최근 12개월 실거래`;
+  $('#marketSub').textContent = `주간 지수 ${m.week.slice(0, 4)}년 ${+m.week.slice(4)}주차 · 전세가율 ${ym(m.ratio_month)} · 거래량 ${ym(m.vol_month)}`;
+  state.slots = ['마포구', '성동구', null, null];
+  renderMap();
+  renderMarket();
+  await refresh();
+})();
+</script>
+</body>
+</html>
