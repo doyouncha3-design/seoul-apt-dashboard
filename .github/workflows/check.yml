@@ -1,0 +1,18 @@
+name: API 접속 점검
+
+# GitHub 서버에서 두 공공 API에 접속되는지, 얼마나 걸리는지만 본다 (키 불필요). 수동 실행.
+on: workflow_dispatch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for u in \
+            "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev?serviceKey=x&LAWD_CD=11110&DEAL_YMD=202611" \
+            "https://www.reb.or.kr/r-one/openapi/SttsApiTbl.do?KEY=x&Type=json"; do
+            for i in 1 2 3; do
+              curl -sS -o /dev/null -w "%{http_code} connect=%{time_connect}s tls=%{time_appconnect}s total=%{time_total}s $u\n" --max-time 30 "$u" || true
+            done
+          done

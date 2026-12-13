@@ -21,6 +21,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -32,6 +33,7 @@ jobs:
       - name: 데이터 생성
         run: python build_data.py
         env:
+          PYTHONUNBUFFERED: "1"
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           RONE_KEY: ${{ secrets.RONE_KEY }}
       - uses: actions/upload-pages-artifact@v3

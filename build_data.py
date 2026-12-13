@@ -42,7 +42,11 @@ def main():
     months = recent_months(MONTHS)
     tasks = [(kind, gu, ym) for kind in ("trades", "rents") for gu in GU for ym in months]
     # 한 번에 하나씩 요청한다: 동시에 보내면 초당 요청 제한에 걸려 1분간 차단된다 (일일 한도는 10,000건)
-    results = [month_rows(*t, t[2] in months[-REFRESH:], key) for t in tasks]
+    results, started = [], time.time()
+    for t in tasks:
+        if t[2] == months[0]:  # 구마다 한 줄씩 진행 상황 (자동 실행 로그에서 어디까지 갔는지 보려고)
+            print(f"[{time.time() - started:5.0f}초] {t[0]} {t[1]} 받는 중", flush=True)
+        results.append(month_rows(*t, t[2] in months[-REFRESH:], key))
 
     by_gu = {gu: {"trades": [], "rents": []} for gu in GU}
     for (kind, gu, _), rows in zip(tasks, results):
