@@ -40,6 +40,7 @@ jobs:
         run: python build_data.py
         env:
           PYTHONUNBUFFERED: "1"
+          WORKERS: "4"
           MOLIT_KEY: ${{ secrets.MOLIT_KEY }}
           RONE_KEY: ${{ secrets.RONE_KEY }}
       - uses: actions/upload-pages-artifact@v3

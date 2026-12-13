@@ -3,8 +3,10 @@
 하루 한 번 돌리는 용도. 방문자는 이 결과 파일만 읽으므로 API 키가 웹에 노출되지 않는다.
 """
 import json
+import os
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -15,6 +17,9 @@ ROOT = Path(__file__).parent
 OUT, CACHE = ROOT / "site" / "data", ROOT / "cache"
 MONTHS = 12
 REFRESH = 3  # 최근 3개월은 늦은 신고·계약 해제가 반영되도록 매번 다시 받는다
+# 동시에 보낼 요청 수. 국내에서는 1로 둔다: 응답이 빨라 여러 개를 동시에 보내면 초당 요청 제한(429)에 걸려 1분간 차단된다.
+# 해외 서버(GitHub)에서는 전송이 초당 50KB 안팎으로 느려서 4개를 동시에 받아도 제한에 닿지 않는다.
+WORKERS = int(os.environ.get("WORKERS", "1"))
 
 
 def month_rows(kind, gu, ym, fresh, key):
@@ -22,12 +27,12 @@ def month_rows(kind, gu, ym, fresh, key):
     f = CACHE / f"{kind}_{GU[gu]}_{ym}.json"
     if not fresh and f.exists():
         return json.loads(f.read_text(encoding="utf-8"))
-    for attempt in range(3):
+    for attempt in range(5):
         try:
             items = fetch_items(TRADE_URL if kind == "trades" else RENT_URL, key, GU[gu], ym)
             break
         except Exception:
-            if attempt == 2:  # 세 번 실패하면 중단: 빠진 데이터로 사이트를 덮어쓰지 않는다
+            if attempt == 4:  # 다섯 번 실패하면 중단: 빠진 데이터로 사이트를 덮어쓰지 않는다
                 raise
             time.sleep(60)  # 초당 요청 제한(429)에 걸리면 약 1분간 막힌다
     rows = [r for r in (to_row(kind, gu, it) for it in items) if r]
@@ -41,12 +46,12 @@ def main():
     key = urllib.parse.unquote(load_env()["MOLIT_KEY"])
     months = recent_months(MONTHS)
     tasks = [(kind, gu, ym) for kind in ("trades", "rents") for gu in GU for ym in months]
-    # 한 번에 하나씩 요청한다: 동시에 보내면 초당 요청 제한에 걸려 1분간 차단된다 (일일 한도는 10,000건)
     results, started = [], time.time()
-    for t in tasks:
-        if t[2] == months[0]:  # 구마다 한 줄씩 진행 상황 (자동 실행 로그에서 어디까지 갔는지 보려고)
-            print(f"[{time.time() - started:5.0f}초] {t[0]} {t[1]} 받는 중", flush=True)
-        results.append(month_rows(*t, t[2] in months[-REFRESH:], key))
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        for i, rows in enumerate(pool.map(lambda t: month_rows(*t, t[2] in months[-REFRESH:], key), tasks), 1):
+            results.append(rows)
+            if i % 25 == 0 or i == len(tasks):  # 자동 실행 로그에서 어디까지 갔는지 보려고
+                print(f"[{time.time() - started:5.0f}초] {i}/{len(tasks)}", flush=True)
 
     by_gu = {gu: {"trades": [], "rents": []} for gu in GU}
     for (kind, gu, _), rows in zip(tasks, results):
