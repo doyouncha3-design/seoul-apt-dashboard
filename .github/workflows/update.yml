@@ -2,7 +2,8 @@ name: 데이터 갱신 및 배포
 
 on:
   schedule:
-    - cron: "0 21 * * *" # 매일 06:00 (한국 시간)
+    - cron: "17 21 * * *" # 매일 06:17 (한국 시간). 정각은 GitHub 예약이 몰려 늦어진다
+    - cron: "30 6 * * 4" # 목요일 15:30 (한국 시간). 부동산원 주간 지수가 목요일 14시에 발표된다
   workflow_dispatch:
   push:
     branches: [main]
