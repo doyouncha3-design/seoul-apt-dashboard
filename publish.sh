@@ -4,6 +4,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 cd "$root"
+git pull -q --ff-only || true  # 예약 실행용 복사본이 최신 코드를 따라가게
 python3 build_data.py
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

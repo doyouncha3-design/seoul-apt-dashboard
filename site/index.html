@@ -403,7 +403,7 @@ $('#q').addEventListener('input', async () => {
     state.map = await r2.json();
   } catch { $('#updated').textContent = '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
   const m = state.market;
-  $('#updated').textContent = `${m.updated} 기준 · 매일 자동 갱신 · 최근 12개월 실거래`;
+  $('#updated').textContent = `${m.updated} 기준 · 매주 월요일 오전 갱신 · 최근 12개월 실거래`;
   $('#marketSub').textContent = `주간 지수 ${m.week.slice(0, 4)}년 ${+m.week.slice(4)}주차 · 전세가율 ${ym(m.ratio_month)} · 거래량 ${ym(m.vol_month)}`;
   state.slots = ['마포구', '성동구', null, null];
   renderMap();

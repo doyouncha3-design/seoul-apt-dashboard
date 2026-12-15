@@ -40,5 +40,6 @@ python3 -m http.server 8765 --directory site           # 미리보기: http://12
 - `build_data.py`: 요청을 한 번에 하나씩 보낸다. 동시에 보내면 국토부 초당 요청 제한(429)에 걸려 약 1분 차단된다. 일일 한도는 10,000건이고 전체 생성에 약 650건을 쓴다. 지난 달 데이터는 `cache/`에 저장해 재사용하고 최근 3개월만 다시 받는다.
 - `site/index.html`: 화면 전체(HTML·CSS·JS 한 파일, 외부 라이브러리 없음). `site/data/*.json`만 읽는다.
 - `publish.sh`: 데이터를 새로 만들고 `site/`를 GitHub Pages(`gh-pages` 브랜치)에 덮어쓴다. 공개 주소: https://doyouncha3-design.github.io/seoul-apt-dashboard/
+- 자동 갱신: 매주 월요일 08:00에 이 Mac의 예약 작업(`~/Library/LaunchAgents/local.seoul-apt-dashboard.publish.plist`)이 `~/seoul-apt-dashboard-auto/publish.sh`를 실행한다. 그 폴더는 이 저장소의 복사본이다(macOS가 예약 작업의 Desktop 폴더 접근을 막아서 따로 둠). 코드를 고치면 `git push` 해야 다음 실행 때 반영된다. 로그는 그 폴더의 `publish.log`.
 - 갱신은 국내 네트워크에서만 돌린다. GitHub Actions(해외)에서는 국토부 API 전송이 초당 50KB 안팎이고 요청이 시간 초과로 실패했다 (2026-12-13 확인).
 - `.env`, `cache/`, `site/data/`는 git에 올리지 않는다.
